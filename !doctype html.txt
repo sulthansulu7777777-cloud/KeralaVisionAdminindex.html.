@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KeralaVision - Customer Manager</title>
+  <style>
+    :root{--accent:#1167b1;--bg:#f6f8fb;--card:#ffffff}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,system-ui,Arial,Helvetica,sans-serif}
+    body{margin:0;background:var(--bg);color:#111}
+    header{background:linear-gradient(90deg,var(--accent),#0b5a92);color:#fff;padding:18px 20px}
+    header h1{margin:0;font-size:20px}
+    .wrap{max-width:1100px;margin:20px auto;padding:12px}
+    .grid{display:grid;gap:16px}
+    .cols-3{grid-template-columns:1fr 360px 260px}
+    .card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 4px 18px rgba(12,35,62,0.06)}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input,select,textarea,button{font-size:14px;padding:8px;border-radius:8px;border:1px solid #d6dbe6;width:100%}
+    .small{font-size:13px}
+    .row{display:flex;gap:8px}
+    .row > *{flex:1}
+    .btn{background:var(--accent);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .btn.secondary{background:#e9eef6;color:#0b3b66}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid #f1f4f8;font-size:13px}
+    .actions button{margin-right:6px}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+    .badge.green{background:#e6f6ec;color:#0b6a34}
+    .badge.red{background:#ffecec;color:#a61d1d}
+    .search{display:flex;gap:8px;margin-bottom:8px}
+    .muted{color:#6b7280;font-size:13px}
+    footer{max-width:1100px;margin:12px auto;color:#556;font-size:13px}
+    @media (max-width:980px){.cols-3{grid-template-columns:1fr} .wrap{padding:8px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>KeralaVision — Customer manager (Admin only)</h1>
+      <div class="muted">Add customers, record payments, register complaints. Customers can report complaints online without login.</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid cols-3">
+      <!-- MAIN: Customer list + actions -->
+      <section class="card" id="main">
+        <div class="search">
+          <input id="searchInput" placeholder="Search by name, phone, package or ID" />
+          <select id="filterStatus"><option value="all">All</option><option value="paid">Paid</option><option value="due">Due</option></select>
+          <button class="btn secondary" id="exportBtn">Export CSV</button>
+        </div>
+
+        <div id="listWrap">
+          <table id="customersTable">
+            <thead>
+              <tr><th>ID</th><th>Name</th><th>Phone</th><th>Package</th><th>Balance</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- RIGHT: Forms -->
+      <aside>
+        <div class="card">
+          <h3>Add / Edit Customer</h3>
+          <form id="customerForm">
+            <input type="hidden" id="custId" />
+            <label>Name<input id="name" required /></label>
+            <label>Phone<input id="phone" required /></label>
+            <label>Address<textarea id="address" rows="2"></textarea></label>
+            <label>Package<select id="pkg"><option value="Basic">Basic</option><option value="Standard">Standard</option><option value="Premium">Premium</option></select></label>
+            <label>Monthly Fee (₹)<input id="fee" type="number" min="0" value="300" required /></label>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" id="saveCust">Save</button>
+              <button type="button" class="btn secondary" id="clearForm">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Record Payment</h3>
+          <form id="paymentForm">
+            <label>Customer ID<input id="payCustId" /></label>
+            <label>Amount (₹)<input id="payAmount" type="number" min="0" value="0" /></label>
+            <label>Note<input id="payNote" placeholder="eg: cash, online" /></label>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" id="recordPay">Record</button>
+              <button type="button" class="btn secondary" id="viewPayments">View</button>
+            </div>
+          </form>
+        </div>
+      </aside>
+
+      <!-- THIRD: Details / complaints -->
+      <section class="card">
+        <h3>Selected Customer</h3>
+        <div id="selectedArea">
+          <div class="muted">Select a customer to see details, payments and complaints.</div>
+        </div>
+
+        <hr style="margin:12px 0" />
+        <h4>Customer Complaint Form (Public)</h4>
+        <form id="publicComplaintForm">
+          <label>Customer ID<input id="publicCustId" required placeholder="Enter your Customer ID" /></label>
+          <label>Issue<textarea id="publicIssue" rows="3" required placeholder="Describe your problem"></textarea></label>
+          <button class="btn">Submit Complaint</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Tip: This is a local demo that stores data on this browser. All complaints submitted here are visible only to the admin.
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'kv_customers_v2';
+    let db = {customers: [], payments: [], complaints: []};
+
+    function saveDB(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+    function loadDB(){ const raw = localStorage.getItem(STORAGE_KEY); if(raw){ db = JSON.parse(raw); } else { seedDemo(); saveDB(); } }
+    function seedDemo(){ db.customers=[{id:'C001',name:'Ramesh K',phone:'9847000001',address:'Kochi',pkg:'Standard',fee:450,created: Date.now()}]; db.payments=[]; db.complaints=[]; }
+
+    function uid(prefix='X'){ return prefix + Math.random().toString(36).slice(2,8).toUpperCase(); }
+    function findCustomer(id){ return db.customers.find(c=>c.id===id); }
+
+    const tbody = document.querySelector('#customersTable tbody');
+    function renderList(){ tbody.innerHTML=''; const q=document.getElementById('searchInput').value.toLowerCase(); const list=db.customers.filter(c=> (c.id+' '+c.name+' '+c.phone+' '+c.pkg).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+      list.forEach(c=>{ const paid = db.payments.filter(p=>p.custId===c.id).reduce((s,p)=>s+p.amount,0); const tr=document.createElement('tr'); tr.innerHTML=`<td>${c.id}</td><td><strong>${c.name}</strong><div class="muted">${c.address||''}</div></td><td>${c.phone}</td><td>${c.pkg}<div class="muted small">₹${c.fee}/mo</div></td><td>₹${paid}</td><td class="actions"><button class="btn secondary" onclick="selectCustomer('${c.id}')">View</button><button class="btn" onclick="prefillPayment('${c.id}')">Pay</button><button class="btn secondary" onclick="editCustomer('${c.id}')">Edit</button><button class="btn secondary" onclick="deleteCustomer('${c.id}')">Delete</button></td>`; tbody.appendChild(tr); });
+    }
+
+    document.getElementById('customerForm').addEventListener('submit',e=>{ e.preventDefault(); const id=document.getElementById('custId').value||uid('C'); const payload={id,name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),address:document.getElementById('address').value.trim(),pkg:document.getElementById('pkg').value,fee:Number(document.getElementById('fee').value),created:Date.now()}; const idx=db.customers.findIndex(x=>x.id===id); if(idx>=0){ db.customers[idx]=payload; }else{ db.customers.push(payload); } saveDB(); renderList(); e.target.reset(); document.getElementById('custId').value=''; alert('Customer saved'); });
+    document.getElementById('clearForm').addEventListener('click',()=>{ document.getElementById('customerForm').reset(); document.getElementById('custId').value=''; });
+    function editCustomer(id){ const c=findCustomer(id); if(!c)return; document.getElementById('custId').value=c.id; document.getElementById('name').value=c.name; document.getElementById('phone').value=c.phone; document.getElementById('address').value=c.address; document.getElementById('pkg').value=c.pkg; document.getElementById('fee').value=c.fee; window.scrollTo({top:0,behavior:'smooth'}); }
+    function deleteCustomer(id){ if(!confirm('Delete '+id+'?'))return; db.customers=db.customers.filter(c=>c.id!==id); db.payments=db.payments.filter(p=>p.custId!==id); db.complaints=db.complaints.filter(q=>q.custId!==id); saveDB(); renderList(); document.getElementById('selectedArea').innerHTML=''; }
+
+    document.getElementById('paymentForm').addEventListener('submit',e=>{ e.preventDefault(); const custId=document.getElementById('payCustId').value.trim(); const amt=Number(document.getElementById('payAmount').value); if(!custId||isNaN(amt)||amt<=0)return alert('Enter valid ID and amount'); if(!findCustomer(custId))return alert('Customer not found'); db.payments.push({id:uid('P'),custId,amount:amt,note:document.getElementById('payNote').value,date:Date.now()}); saveDB(); renderList(); e.target.reset(); alert('Payment recorded'); });
+    function prefillPayment(id){ document.getElementById('payCustId').value=id; document.getElementById('payAmount').focus(); }
+
+    function selectCustomer(id){ const c=findCustomer(id); if(!c)return; const payments=db.payments.filter(p=>p.custId===id); const complaints=db.complaints.filter(q=>q.custId===id); document.getElementById('selectedArea').innerHTML=`<h3>${c.name} <small class="muted">(${c.id})</small></h3><div class="muted">${c.phone} · ${c.address||''}</div><p style="margin-top:8px">Package: <strong>${c.pkg}</strong> · Fee: ₹${c.fee}/mo</p><h4>Payments</h4><div>${payments.length?payments.map(p=>`<div>₹${p.amount} — ${new Date(p.date).toLocaleString()} <span class="muted">${p.note||''}</span></div>`).join(''):'<div class="muted">No payments</div>'}</div><h4 style="margin-top:8px">Complaints</h4><div>${complaints.length?complaints.map(q=>`<div><strong>[${q.status||'open'}]</strong> ${q.issue} <div class="muted">${new Date(q.date).toLocaleString()}</div></div>`).join(''):'<div class="muted">No complaints</div>'}</div>`; }
+
+    document.getElementById('publicComplaintForm').addEventListener('submit',e=>{ e.preventDefault(); const id=document.getElementById('publicCustId').value.trim(); const issue=document.getElementById('publicIssue').value.trim(); if(!id||!issue)return alert('Enter Customer ID and issue'); if(!findCustomer(id))return alert('Customer not found'); db.complaints.push({id:uid('Q'),custId:id,issue,status:'open',date:Date.now()}); saveDB(); e.target.reset(); alert('Complaint submitted successfully'); });
+
+    document.getElementById('searchInput').addEventListener('input',renderList);
+    loadDB(); renderList();
+  </script>
+</body>
+</html>
